@@ -1,0 +1,14 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# change_gate state
+.change-gate.json
+.change-gate-*
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
