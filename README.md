@@ -150,3 +150,29 @@ python3 -m unittest discover -s tests -v
 ```
 
 Contributions are welcome — see [`CONTRIBUTING.md`](CONTRIBUTING.md). Licensed under the [MIT License](LICENSE).
+
+
+## GitHub Action & pre-commit (3-Line Ecosystem Integration — New in v1.3.0)
+
+Embed Poka-Yoke audits automatically into every PR and local commit with zero manual setup:
+
+```yaml
+# .github/workflows/solo-ai-ops.yml (or generate via: solo-ai-ops init --all --write)
+- uses: Arthur0858/solo-ai-ops-kit@v1.3.0
+  with:
+    root: "."
+    fail-under: "70"
+    write-summary: "true"
+```
+
+```yaml
+# .pre-commit-config.yaml
+repos:
+  - repo: https://github.com/Arthur0858/solo-ai-ops-kit
+    rev: v1.3.0
+    hooks:
+      - id: solo-ai-ops-prompt-audit
+      - id: solo-ai-ops-cron-audit
+```
+
+Need a GitHub Step Summary Markdown card locally? Run `solo-ai-ops doctor --auto --format github-summary`.

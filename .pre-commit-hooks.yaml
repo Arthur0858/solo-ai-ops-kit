@@ -1,0 +1,15 @@
+- id: solo-ai-ops-prompt-audit
+  name: Solo AI Ops Prompt Noise Audit
+  description: Check prompt markdown/text files for duplicate paragraphs and high noise before commit.
+  entry: solo-ai-ops prompt
+  language: python
+  types: [text]
+  files: (?i)(^|/)prompts/.*\.(md|txt)$
+
+- id: solo-ai-ops-cron-audit
+  name: Solo AI Ops Crontab Collision Audit
+  description: Check crontab files for same-minute collisions and peak-hour bursts before commit.
+  entry: solo-ai-ops cron
+  language: python
+  types: [text]
+  files: (?i)(^|/)crontab.*\.(txt|cron)$|(^|/)crontab$

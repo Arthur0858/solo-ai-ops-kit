@@ -150,3 +150,29 @@ python3 -m unittest discover -s tests -v
 ```
 
 歡迎提 Issue 或 PR，請見 [`CONTRIBUTING.md`](CONTRIBUTING.md)。本專案採 [MIT 授權](LICENSE)。
+
+
+## GitHub Action 與 pre-commit 三行自動導入（v1.3.0 新增）
+
+不用再靠記憶手動跑檢查，直接嵌進每一次 commit 與 PR 流程：
+
+```yaml
+# .github/workflows/solo-ai-ops.yml（也可用 solo-ai-ops init --all --write 一鍵生成）
+- uses: Arthur0858/solo-ai-ops-kit@v1.3.0
+  with:
+    root: "."
+    fail-under: "70"
+    write-summary: "true"
+```
+
+```yaml
+# .pre-commit-config.yaml
+repos:
+  - repo: https://github.com/Arthur0858/solo-ai-ops-kit
+    rev: v1.3.0
+    hooks:
+      - id: solo-ai-ops-prompt-audit
+      - id: solo-ai-ops-cron-audit
+```
+
+想直接產出可貼入 `$GITHUB_STEP_SUMMARY` 或 PR 的精簡 Markdown 健康卡？執行 `solo-ai-ops doctor --auto --format github-summary` 即可。

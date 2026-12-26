@@ -24,6 +24,8 @@ from solo_ai_ops.fixer import (
     render_prompt_fix_text,
 )
 from solo_ai_ops.html_report import render_doctor_html
+from solo_ai_ops.init_wizard import run_init
+from solo_ai_ops.markdown_report import render_doctor_markdown
 from tools import change_gate, cron_collision_audit, log_noise_summary, prompt_audit_cli
 
 EXIT_OK = 0
@@ -57,11 +59,13 @@ def _build_doctor_parser() -> argparse.ArgumentParser:
     p.add_argument("--top", type=int, default=10, help="Top items to include in reports.")
     p.add_argument("--html", help="Write a single-file offline Japanese-aesthetic HTML report to this path.")
     p.add_argument("--badge", help="Write a self-contained offline SVG health badge to this path.")
-    p.add_argument("--title", default="Solo AI Ops Doctor — Poka-Yoke Health Report", help="Custom HTML report title.")
+    p.add_argument("--title", default="Solo AI Ops Doctor — Poka-Yoke Health Report", help="Custom HTML/Markdown report title.")
     p.add_argument("--cost-per-1k-tokens", type=float, default=None, help="Optional USD per 1K tokens for transparent monthly idle-burn formula estimate.")
     p.add_argument("--tokens-per-run", type=int, default=2000, help="Assumed tokens per ungated AI cron run (default: 2000).")
     p.add_argument("--idle-ratio", type=float, default=0.5, help="Assumed fraction of ungated runs that are idle (0.0-1.0, default: 0.5).")
     p.add_argument("--json", action="store_true", help="Print JSON report to stdout.")
+    p.add_argument("--markdown", action="store_true", help="Print GitHub-flavored Markdown summary card to stdout.")
+    p.add_argument("--format", choices=("text", "json", "github-summary"), default=None, help="Output format (text, json, or github-summary).")
     p.add_argument("--fail-under", type=int, default=None, help="Exit with code 11 if health_score is below this threshold (for CI gates).")
     return p
 
@@ -74,6 +78,8 @@ def _build_demo_parser() -> argparse.ArgumentParser:
     p.add_argument("--html", help="Also write the offline HTML report to this path.")
     p.add_argument("--badge", help="Also write an offline SVG health badge to this path.")
     p.add_argument("--json", action="store_true", help="Print JSON report to stdout.")
+    p.add_argument("--markdown", action="store_true", help="Print GitHub-flavored Markdown summary card to stdout.")
+    p.add_argument("--format", choices=("text", "json", "github-summary"), default=None, help="Output format (text, json, or github-summary).")
     return p
 
 
@@ -90,6 +96,33 @@ def _build_fix_parser() -> argparse.ArgumentParser:
     p.add_argument("--diff", action="store_true", help="For --prompt: include a unified diff in text output.")
     p.add_argument("--json", action="store_true", help="Print structured JSON result to stdout.")
     return p
+
+
+def _build_init_parser() -> argparse.ArgumentParser:
+    p = argparse.ArgumentParser(
+        prog="solo-ai-ops init",
+        description="Generate GitHub Actions workflow and/or pre-commit config (dry-run by default; never overwrites without --force).",
+    )
+    p.add_argument("--out-dir", default=".", help="Target repository directory (default: current directory).")
+    p.add_argument("--workflow", action="store_true", help="Include .github/workflows/solo-ai-ops.yml (default if no target flag given).")
+    p.add_argument("--pre-commit", action="store_true", help="Include .pre-commit-config.yaml.")
+    p.add_argument("--all", action="store_true", help="Include both GitHub Actions workflow and pre-commit config.")
+    p.add_argument("--write", action="store_true", help="Write files to disk (default is --dry-run preview).")
+    p.add_argument("--dry-run", action="store_true", help="Preview generated files without writing to disk (default).")
+    p.add_argument("--force", action="store_true", help="Allow overwriting existing files when --write is set.")
+    p.add_argument("--fail-under", type=int, default=70, help="CI fail-under score threshold in generated workflow (default: 70).")
+    p.add_argument("--json", action="store_true", help="Print JSON summary to stdout.")
+    return p
+
+
+def _resolve_format(args: argparse.Namespace) -> str:
+    if args.format:
+        return args.format
+    if args.json:
+        return "json"
+    if args.markdown:
+        return "github-summary"
+    return "text"
 
 
 def _run_doctor_cmd(argv: list[str]) -> int:
@@ -144,8 +177,11 @@ def _run_doctor_cmd(argv: list[str]) -> int:
         bpath.parent.mkdir(parents=True, exist_ok=True)
         bpath.write_text(render_health_badge_svg(report["health_score"], report["grade"]), encoding="utf-8")
 
-    if args.json:
+    fmt = _resolve_format(args)
+    if fmt == "json":
         print(json.dumps(report, ensure_ascii=False, indent=2))
+    elif fmt == "github-summary":
+        print(render_doctor_markdown(report, title=args.title))
     else:
         print(render_doctor_text(report))
         if args.html:
@@ -162,22 +198,23 @@ def _run_demo_cmd(argv: list[str]) -> int:
     parser = _build_demo_parser()
     args = parser.parse_args(argv)
     report = run_demo()
+    title = "Solo AI Ops Demo — Poka-Yoke Health Report"
 
     if args.html:
         out_path = Path(args.html)
         out_path.parent.mkdir(parents=True, exist_ok=True)
-        out_path.write_text(
-            render_doctor_html(report, title="Solo AI Ops Demo — Poka-Yoke Health Report"),
-            encoding="utf-8",
-        )
+        out_path.write_text(render_doctor_html(report, title=title), encoding="utf-8")
 
     if args.badge:
         bpath = Path(args.badge)
         bpath.parent.mkdir(parents=True, exist_ok=True)
         bpath.write_text(render_health_badge_svg(report["health_score"], report["grade"]), encoding="utf-8")
 
-    if args.json:
+    fmt = _resolve_format(args)
+    if fmt == "json":
         print(json.dumps(report, ensure_ascii=False, indent=2))
+    elif fmt == "github-summary":
+        print(render_doctor_markdown(report, title=title))
     else:
         print(render_doctor_text(report))
         if args.html:
@@ -227,6 +264,35 @@ def _run_fix_cmd(argv: list[str]) -> int:
     return EXIT_OK
 
 
+def _run_init_cmd(argv: list[str]) -> int:
+    parser = _build_init_parser()
+    args = parser.parse_args(argv)
+    include_wf = args.workflow or args.all or (not args.workflow and not args.pre_commit)
+    include_pc = args.pre_commit or args.all
+    do_write = bool(args.write and not args.dry_run)
+    res = run_init(
+        args.out_dir,
+        include_workflow=include_wf,
+        include_pre_commit=include_pc,
+        write=do_write,
+        force=args.force,
+        fail_under=args.fail_under,
+    )
+    if args.json:
+        print(json.dumps(res, ensure_ascii=False, indent=2))
+    else:
+        print(f"=== Solo AI Ops Init ({res['mode']}) ===")
+        for f in res["files"]:
+            print(f"  [{f['action']}] {f['path']}")
+            if f["action"] == "dry-run":
+                print("--- preview ---")
+                print(f["content"].rstrip())
+                print("---------------")
+        if res["mode"] == "dry-run":
+            print("Tip: pass --write to create these files (existing files are never overwritten without --force).")
+    return EXIT_OK
+
+
 def _print_root_help() -> None:
     print(
         f"""Solo AI Ops Kit v{__version__} — Zero-dependency Poka-Yoke pre-checks & auto-fixes for solo AI builders.
@@ -235,8 +301,9 @@ Usage:
   solo-ai-ops <command> [options]
 
 Commands:
-  doctor   Run an integrated offline audit (auto-discovery, --system-crontab, --html, --badge)
+  doctor   Run an integrated offline audit (--auto, --system-crontab, --html, --badge, --markdown)
   fix      Non-destructive auto-fixer for noisy prompts and colliding crontabs
+  init     Generate GitHub Actions workflow & pre-commit config (dry-run by default)
   demo     5-second zero-setup demo on the bundled sample workspace
   gate     Run change_gate.py (skip unchanged inputs; exit 10 when unchanged)
   cron     Run cron_collision_audit.py (find colliding minutes and peak hours)
@@ -249,9 +316,9 @@ Options:
 
 Examples:
   solo-ai-ops demo --html demo-report.html --badge health.svg
-  solo-ai-ops doctor --auto --badge health.svg
+  solo-ai-ops doctor --auto --format github-summary
+  solo-ai-ops init --all --write
   solo-ai-ops fix --prompt ./prompts/daily-digest.md --diff --out ./prompts/daily-digest.clean.md
-  solo-ai-ops fix --crontab ./crontab.txt --out ./crontab.fixed.txt
 """
     )
 
@@ -272,6 +339,8 @@ def main(argv: list[str] | None = None) -> int:
         return _run_demo_cmd(rest)
     if cmd == "fix":
         return _run_fix_cmd(rest)
+    if cmd == "init":
+        return _run_init_cmd(rest)
     if cmd in DELEGATED_TOOLS:
         return DELEGATED_TOOLS[cmd](rest)
 

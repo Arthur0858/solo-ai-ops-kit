@@ -1,0 +1,100 @@
+name: "Solo AI Ops Doctor (Poka-Yoke Audit)"
+description: "Zero-dependency Poka-Yoke audit for AI crontabs, prompts, and logs with GitHub Step Summary and SVG badge."
+author: "Arthur Chan (Xiaobu Studio)"
+branding:
+  icon: "shield"
+  color: "green"
+
+inputs:
+  root:
+    description: "Workspace root directory for --auto discovery"
+    required: false
+    default: "."
+  crontab:
+    description: "Optional explicit path to crontab file"
+    required: false
+    default: ""
+  prompts:
+    description: "Optional explicit path to prompts file or directory"
+    required: false
+    default: ""
+  logs:
+    description: "Optional explicit path to logs file or directory"
+    required: false
+    default: ""
+  fail-under:
+    description: "Fail the step if health score is below this threshold (0-100, empty to disable)"
+    required: false
+    default: ""
+  badge-path:
+    description: "Optional path to write the offline SVG health badge"
+    required: false
+    default: ""
+  html-path:
+    description: "Optional path to write the offline single-file HTML report"
+    required: false
+    default: ""
+  write-summary:
+    description: "Append Markdown health card to GITHUB_STEP_SUMMARY (true/false)"
+    required: false
+    default: "true"
+
+outputs:
+  score:
+    description: "Computed Poka-Yoke health score (0-100)"
+    value: ${{ steps.audit.outputs.score }}
+  grade:
+    description: "Computed Poka-Yoke grade (A/B/C/D)"
+    value: ${{ steps.audit.outputs.grade }}
+  badge-path:
+    description: "Path to generated SVG badge (if requested)"
+    value: ${{ inputs.badge-path }}
+  html-path:
+    description: "Path to generated HTML report (if requested)"
+    value: ${{ inputs.html-path }}
+
+runs:
+  using: "composite"
+  steps:
+    - name: Run Solo AI Ops Doctor
+      id: audit
+      shell: bash
+      env:
+        ACTION_PATH: ${{ github.action_path }}
+        INPUT_ROOT: ${{ inputs.root }}
+        INPUT_CRONTAB: ${{ inputs.crontab }}
+        INPUT_PROMPTS: ${{ inputs.prompts }}
+        INPUT_LOGS: ${{ inputs.logs }}
+        INPUT_FAIL_UNDER: ${{ inputs.fail-under }}
+        INPUT_BADGE_PATH: ${{ inputs.badge-path }}
+        INPUT_HTML_PATH: ${{ inputs.html-path }}
+        INPUT_WRITE_SUMMARY: ${{ inputs.write-summary }}
+      run: |
+        set -euo pipefail
+        export PYTHONPATH="${ACTION_PATH}${PYTHONPATH:+:${PYTHONPATH}}"
+        args=("doctor" "--auto" "--root" "${INPUT_ROOT}")
+        if [ -n "${INPUT_CRONTAB}" ]; then args+=("--crontab" "${INPUT_CRONTAB}"); fi
+        if [ -n "${INPUT_PROMPTS}" ]; then args+=("--prompts" "${INPUT_PROMPTS}"); fi
+        if [ -n "${INPUT_LOGS}" ]; then args+=("--logs" "${INPUT_LOGS}"); fi
+        if [ -n "${INPUT_BADGE_PATH}" ]; then args+=("--badge" "${INPUT_BADGE_PATH}"); fi
+        if [ -n "${INPUT_HTML_PATH}" ]; then args+=("--html" "${INPUT_HTML_PATH}"); fi
+
+        json_out="$(mktemp)"
+        python3 -m solo_ai_ops "${args[@]}" --json > "${json_out}"
+        score="$(python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); print(d["health_score"])' "${json_out}")"
+        grade="$(python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); print(d["grade"])' "${json_out}")"
+        echo "score=${score}" >> "${GITHUB_OUTPUT}"
+        echo "grade=${grade}" >> "${GITHUB_OUTPUT}"
+
+        if [ "${INPUT_WRITE_SUMMARY}" = "true" ] && [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+          python3 -m solo_ai_ops "${args[@]}" --format github-summary >> "${GITHUB_STEP_SUMMARY}"
+        else
+          python3 -m solo_ai_ops "${args[@]}" --format github-summary
+        fi
+
+        if [ -n "${INPUT_FAIL_UNDER}" ]; then
+          if [ "${score}" -lt "${INPUT_FAIL_UNDER}" ]; then
+            echo "::error::Solo AI Ops health score ${score} is below threshold ${INPUT_FAIL_UNDER}"
+            exit 11
+          fi
+        fi
