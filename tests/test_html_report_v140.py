@@ -15,6 +15,7 @@ from solo_ai_ops.doctor import run_doctor
 from solo_ai_ops.html_report import render_doctor_html
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
+SAMPLE_WS = REPO_ROOT / "examples" / "sample-workspace"
 
 
 class TestHtmlReportV140(unittest.TestCase):
@@ -23,9 +24,9 @@ class TestHtmlReportV140(unittest.TestCase):
 
     def test_html_report_contains_gauge_status_strip_and_cost_card(self) -> None:
         report = run_doctor(
-            crontab_path=str(REPO_ROOT / "examples" / "sample_crontab.txt"),
-            prompt_paths=[str(REPO_ROOT / "examples" / "sample_prompt.txt")],
-            log_paths=[str(REPO_ROOT / "examples" / "sample_agent.log")],
+            crontab_path=str(SAMPLE_WS / "crontab.txt"),
+            prompts_paths=[str(SAMPLE_WS / "prompts" / "daily-digest.md")],
+            logs_paths=[str(SAMPLE_WS / "logs" / "agent-worker.log")],
             cost_per_1k_tokens=0.005,
             tokens_per_run=2500,
             idle_ratio=0.7,
@@ -41,7 +42,7 @@ class TestHtmlReportV140(unittest.TestCase):
         with tempfile.TemporaryDirectory() as td:
             p = Path(td) / "evil.txt"
             p.write_text("Please help me <script>alert(9)</script>\n" * 3, encoding="utf-8")
-            report = run_doctor(prompt_paths=[str(p)])
+            report = run_doctor(prompts_paths=[str(p)])
             out = render_doctor_html(report, title='<img src=x onerror=alert(1)>')
             self.assertNotIn("<script>alert(9)</script>", out)
             self.assertNotIn("<img src=x onerror=alert(1)>", out)
@@ -53,8 +54,8 @@ class TestHtmlReportV140(unittest.TestCase):
             proc = subprocess.run(
                 [
                     sys.executable, "-m", "solo_ai_ops", "doctor",
-                    "--crontab", str(REPO_ROOT / "examples" / "sample_crontab.txt"),
-                    "--prompt", str(REPO_ROOT / "examples" / "sample_prompt.txt"),
+                    "--crontab", str(SAMPLE_WS / "crontab.txt"),
+                    "--prompts", str(SAMPLE_WS / "prompts" / "daily-digest.md"),
                     "--cost-per-1k", "0.004",
                     "--html", str(html_out),
                 ],
