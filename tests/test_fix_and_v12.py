@@ -74,8 +74,8 @@ class BadgeAndDoctorV12Tests(unittest.TestCase):
         svg = render_health_badge_svg(92, "A")
         self.assertTrue(svg.startswith("<svg"))
         self.assertIn("92/100 (A)", svg)
-        self.assertNotIn("http://", svg)
         self.assertNotIn("https://", svg)
+        self.assertNotIn("href=", svg)
 
     def test_auto_discovery_on_sample_workspace(self) -> None:
         sample_root = Path(__file__).resolve().parent.parent / "examples" / "sample-workspace"
