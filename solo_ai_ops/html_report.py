@@ -192,6 +192,35 @@ def render_doctor_html(report: dict, title: str = "Solo AI Ops Doctor — Poka-Y
             f'<div class="kpi-sub">{s["content_lines"]} lines · {len(s["repeated_warnings"])} warn bursts</div></div>'
         )
 
+    if report.get("cost_estimate"):
+        ce = report["cost_estimate"]
+        kpis.append(
+            f'<div class="kpi" data-mode="{_esc(ce.get("mode", ""))}"><div class="kpi-label">Est. Monthly Idle Burn</div>'
+            f'<div class="kpi-val">${ce["est_monthly_idle_burn_usd"]:.2f}</div>'
+            f'<div class="kpi-sub">~{ce["est_idle_runs_30d"]} idle runs/30d · ${ce["cost_per_1k_tokens_usd"]}/1k tok</div></div>'
+        )
+
+    # Per-check PASS / WARN / FAIL status strip
+    status_pills = []
+    for sec_key, sec_label in (("cron", "Crontab Guard"), ("prompts", "Prompt SNR"), ("logs", "Log Hygiene")):
+        if sec_key not in sec:
+            continue
+        pts = int(sec[sec_key].get("deduction_points", 0))
+        if pts == 0:
+            st, scls = "PASS", "badge-low"
+        elif pts <= 15:
+            st, scls = "WARN", "badge-med"
+        else:
+            st, scls = "FAIL", "badge-high"
+        status_pills.append(
+            f'<div class="status-chip"><span class="badge {scls}">{st}</span>'
+            f'<span>{_esc(sec_label)}</span><span class="muted">(-{pts} pts)</span></div>'
+        )
+    status_strip_html = (
+        '<div class="check-status-grid" aria-label="Audit check status">' + "".join(status_pills) + "</div>"
+        if status_pills else ""
+    )
+
     # Action cards
     action_cards = []
     for idx, act in enumerate(report.get("actions", []), 1):
@@ -299,6 +328,8 @@ def render_doctor_html(report: dict, title: str = "Solo AI Ops Doctor — Poka-Y
   }}
   .ring-score {{ font-size: 28px; font-weight: 800; line-height: 1; color: {ring_color}; }}
   .ring-grade {{ font-size: 12px; color: var(--muted); margin-top: 3px; font-weight: 600; }}
+  .check-status-grid {{ display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }}
+  .status-chip {{ display: inline-flex; align-items: center; gap: 8px; background: var(--surface); border: 1px solid var(--border); border-radius: 999px; padding: 6px 12px; font-size: 13px; font-weight: 600; }}
   .kpi-grid {{
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
@@ -432,6 +463,7 @@ def render_doctor_html(report: dict, title: str = "Solo AI Ops Doctor — Poka-Y
     </div>
   </header>
 
+  {status_strip_html}
   <section class="kpi-grid">
     {"".join(kpis)}
   </section>

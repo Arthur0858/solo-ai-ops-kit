@@ -397,7 +397,7 @@ def run_doctor(
 
     return {
         "tool": "solo-ai-ops-doctor",
-        "version": "1.3.0",
+        "version": "1.4.0",
         "cost_estimate": cost_estimate,
         "generated_at": _dt.datetime.now(_dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "checked_sections": checked_sections,
