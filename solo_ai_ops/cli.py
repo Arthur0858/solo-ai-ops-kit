@@ -10,6 +10,7 @@ from pathlib import Path
 
 from solo_ai_ops import __version__
 from solo_ai_ops.badge import render_health_badge_svg
+from solo_ai_ops.compare import compare_doctor_reports, render_compare_markdown, render_compare_text
 from solo_ai_ops.demo import run_demo
 from solo_ai_ops.doctor import (
     discover_workspace_inputs,
@@ -66,6 +67,7 @@ def _build_doctor_parser() -> argparse.ArgumentParser:
     p.add_argument("--json", action="store_true", help="Print JSON report to stdout.")
     p.add_argument("--markdown", action="store_true", help="Print GitHub-flavored Markdown summary card to stdout.")
     p.add_argument("--format", choices=("text", "json", "github-summary"), default=None, help="Output format (text, json, or github-summary).")
+    p.add_argument("--compare", nargs=2, metavar=("BEFORE_JSON", "AFTER_JSON"), help="Compare two doctor JSON reports (before vs. after) and show score & savings deltas.")
     p.add_argument("--fail-under", type=int, default=None, help="Exit with code 11 if health_score is below this threshold (for CI gates).")
     return p
 
@@ -128,6 +130,25 @@ def _resolve_format(args: argparse.Namespace) -> str:
 def _run_doctor_cmd(argv: list[str]) -> int:
     parser = _build_doctor_parser()
     args = parser.parse_args(argv)
+
+    if args.compare:
+        before_path, after_path = Path(args.compare[0]), Path(args.compare[1])
+        try:
+            before_data = json.loads(before_path.read_text(encoding="utf-8"))
+            after_data = json.loads(after_path.read_text(encoding="utf-8"))
+            diff = compare_doctor_reports(before_data, after_data)
+        except (FileNotFoundError, OSError, json.JSONDecodeError, ValueError) as exc:
+            print(f"error: failed to compare reports: {exc}", file=sys.stderr)
+            return EXIT_ERROR
+        fmt = _resolve_format(args)
+        if fmt == "json":
+            print(json.dumps(diff, ensure_ascii=False, indent=2))
+        elif fmt == "github-summary":
+            title = args.title if args.title != "Solo AI Ops Doctor — Poka-Yoke Health Report" else "Solo AI Ops Doctor — Before vs. After Comparison"
+            print(render_compare_markdown(diff, title=title))
+        else:
+            print(render_compare_text(diff))
+        return EXIT_OK
 
     crontab_path = args.crontab
     crontab_text = None
@@ -324,6 +345,11 @@ Examples:
 
 
 def main(argv: list[str] | None = None) -> int:
+    if hasattr(sys.stdout, "reconfigure"):
+        try:
+            sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+        except Exception:
+            pass
     args = list(sys.argv[1:] if argv is None else argv)
     if not args or args[0] in ("-h", "--help"):
         _print_root_help()

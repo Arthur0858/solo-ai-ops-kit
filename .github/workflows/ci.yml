@@ -10,19 +10,25 @@ permissions:
 
 jobs:
   test:
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
-        python-version: ["3.10", "3.11", "3.12"]
+        os: [ubuntu-latest, macos-latest, windows-latest]
+        python-version: ["3.10", "3.12"]
+        include:
+          - os: ubuntu-latest
+            python-version: "3.11"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python-version }}
       - name: Run unit tests
+        shell: bash
         run: python -m unittest discover -s tests -v
-      - name: Smoke test unified CLI, Markdown summary, init wizard, and offline HTML report
+      - name: Smoke test unified CLI, HTML report, init wizard, and doctor --compare
+        shell: bash
         run: |
           python -m solo_ai_ops --version
           python -m solo_ai_ops --help > /dev/null
@@ -33,14 +39,22 @@ jobs:
             --crontab examples/sample-workspace/crontab.txt \
             --prompts examples/sample-workspace/prompts \
             --logs examples/sample-workspace/logs \
-            --format github-summary > "$RUNNER_TEMP/summary.md"
-          test -s "$RUNNER_TEMP/summary.md"
+            --cost-per-1k-tokens 0.01 \
+            --json > "$RUNNER_TEMP/before.json"
+          python -m solo_ai_ops fix --crontab examples/sample-workspace/crontab.txt --out "$RUNNER_TEMP/crontab.fixed.txt" > /dev/null
+          python -m solo_ai_ops doctor \
+            --crontab "$RUNNER_TEMP/crontab.fixed.txt" \
+            --cost-per-1k-tokens 0.01 \
+            --json > "$RUNNER_TEMP/after.json"
+          python -m solo_ai_ops doctor --compare "$RUNNER_TEMP/before.json" "$RUNNER_TEMP/after.json" --markdown > "$RUNNER_TEMP/compare.md"
+          test -s "$RUNNER_TEMP/compare.md"
           python -m solo_ai_ops init --all --out-dir "$RUNNER_TEMP/init-test" --write
           test -s "$RUNNER_TEMP/init-test/.github/workflows/solo-ai-ops.yml"
           test -s "$RUNNER_TEMP/init-test/.pre-commit-config.yaml"
           test -s action.yml
           test -s .pre-commit-hooks.yaml
       - name: Smoke test standalone command-line tools (v1.0 backward compatibility)
+        shell: bash
         run: |
           python tools/change_gate.py --state "$RUNNER_TEMP/gate.json" README.md
           set +e

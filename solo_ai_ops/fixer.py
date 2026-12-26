@@ -46,6 +46,7 @@ def _slugify(cmd: str) -> str:
 
 
 def fix_prompt_text(text: str) -> dict:
+    text = text.replace("\r\n", "\n").replace("\r", "\n")
     """Clean prompt noise deterministically without altering core instructions."""
     before_audit = prompt_audit_cli.audit_prompt(text)
     raw_lines = text.replace("\r\n", "\n").replace("\r", "\n").split("\n")

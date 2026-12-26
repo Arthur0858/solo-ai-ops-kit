@@ -7,6 +7,7 @@ Zero external dependencies. Offline only. Never modifies your inputs.
 from __future__ import annotations
 
 import datetime as _dt
+import shutil
 import subprocess as _subprocess
 
 def discover_workspace_inputs(root: str | Path = ".") -> dict:
@@ -39,14 +40,30 @@ def discover_workspace_inputs(root: str | Path = ".") -> dict:
 
 
 def read_system_crontab() -> str:
-    """Read current user's system crontab via 'crontab -l' (offline, read-only)."""
-    proc = _subprocess.run(["crontab", "-l"], capture_output=True, text=True, check=False)
+    """Read current user's system crontab via 'crontab -l' (offline, read-only).
+
+    Gracefully returns an empty string on platforms without a 'crontab' binary
+    (for example Windows or minimal containers) instead of crashing.
+    """
+    if shutil.which("crontab") is None:
+        return ""
+    try:
+        proc = _subprocess.run(
+            ["crontab", "-l"],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            check=False,
+        )
+    except FileNotFoundError:
+        return ""
     if proc.returncode != 0:
         err = (proc.stderr or "").strip()
         if "no crontab" in err.lower():
             return ""
         raise RuntimeError(f"Failed to read system crontab: {err or 'exit ' + str(proc.returncode)}")
-    return proc.stdout
+    return proc.stdout.replace("\r\n", "\n").replace("\r", "\n")
 
 import re
 from pathlib import Path
@@ -218,7 +235,7 @@ def run_doctor(
         total_noise_pts = 0
 
         for pf in pfiles:
-            text = pf.read_text(encoding="utf-8", errors="replace")
+            text = pf.read_text(encoding="utf-8", errors="replace").replace("\r\n", "\n").replace("\r", "\n")
             rep = prompt_audit_cli.audit_prompt(text, long_line=long_line)
             est = rep["estimated_tokens"]
             total_tok_low += est["low"]
@@ -397,7 +414,7 @@ def run_doctor(
 
     return {
         "tool": "solo-ai-ops-doctor",
-        "version": "1.4.0",
+        "version": "1.5.0",
         "cost_estimate": cost_estimate,
         "generated_at": _dt.datetime.now(_dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "checked_sections": checked_sections,

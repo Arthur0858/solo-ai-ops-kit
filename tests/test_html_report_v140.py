@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Unit tests for v1.4.0 offline HTML audit report upgrades (status strip, cost card, CLI --html)."""
+"""Unit tests for v1.5.0 offline HTML audit report upgrades (status strip, cost card, CLI --html)."""
 
 from __future__ import annotations
 
@@ -20,7 +20,7 @@ SAMPLE_WS = REPO_ROOT / "examples" / "sample-workspace"
 
 class TestHtmlReportV140(unittest.TestCase):
     def test_version_is_1_4_0(self) -> None:
-        self.assertEqual(__version__, "1.4.0")
+        self.assertEqual(__version__, "1.5.0")
 
     def test_html_report_contains_gauge_status_strip_and_cost_card(self) -> None:
         report = run_doctor(
@@ -31,7 +31,7 @@ class TestHtmlReportV140(unittest.TestCase):
             tokens_per_run=2500,
             idle_ratio=0.7,
         )
-        out = render_doctor_html(report, title="v1.4.0 Audit Snapshot")
+        out = render_doctor_html(report, title="v1.5.0 Audit Snapshot")
         self.assertIn("<svg", out)
         self.assertIn("check-status-grid", out)
         self.assertIn("Est. Monthly Idle Burn", out)
