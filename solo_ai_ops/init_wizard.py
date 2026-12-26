@@ -22,7 +22,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: Arthur0858/solo-ai-ops-kit@v1.5.0
+      - uses: Arthur0858/solo-ai-ops-kit@v1.6.0
         with:
           root: "."
           fail-under: "{fail_under}"
@@ -33,7 +33,7 @@ jobs:
 def render_pre_commit_config() -> str:
     return """repos:
   - repo: https://github.com/Arthur0858/solo-ai-ops-kit
-    rev: v1.5.0
+    rev: v1.6.0
     hooks:
       - id: solo-ai-ops-prompt-audit
       - id: solo-ai-ops-cron-audit

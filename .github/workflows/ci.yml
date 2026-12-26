@@ -65,3 +65,4 @@ jobs:
           printf '0 9 * * * a\n0 9 * * * b\n' | python tools/cron_collision_audit.py - --json > /dev/null
           python tools/prompt_audit_cli.py README.md --json > /dev/null
           python tools/log_noise_summary.py README.md --json > /dev/null
+          python -c "import json, pathlib, subprocess, sys, tempfile; p = pathlib.Path(tempfile.gettempdir()) / 'solo-ai-ops-smoke.sarif'; subprocess.run([sys.executable, '-m', 'solo_ai_ops', 'doctor', '--auto', '--root', 'examples/sample-workspace', '--sarif', str(p)], check=True, stdout=subprocess.DEVNULL); d = json.loads(p.read_text(encoding='utf-8')); assert d['version'] == '2.1.0' and len(d['runs'][0]['results']) > 0"

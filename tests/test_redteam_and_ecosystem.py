@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Red-team boundary, XSS escaping, and developer ecosystem tests for solo-ai-ops v1.5.0."""
+"""Red-team boundary, XSS escaping, and developer ecosystem tests for solo-ai-ops v1.6.0."""
 
 from __future__ import annotations
 
@@ -25,7 +25,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 
 class TestRedTeamSecurityAndEdgeCases(unittest.TestCase):
     def test_version_is_1_4_0(self):
-        self.assertEqual(__version__, "1.5.0")
+        self.assertEqual(__version__, "1.6.0")
 
     def test_empty_and_whitespace_prompts_and_logs(self):
         with tempfile.TemporaryDirectory() as td:
@@ -163,7 +163,7 @@ class TestDeveloperEcosystem(unittest.TestCase):
             # With --force it overwrites
             res_force = run_init(td, include_workflow=True, write=True, force=True)
             self.assertEqual(res_force["files"][0]["action"], "overwritten")
-            self.assertIn("Arthur0858/solo-ai-ops-kit@v1.5.0", wf_path.read_text(encoding="utf-8"))
+            self.assertIn("Arthur0858/solo-ai-ops-kit@v1.6.0", wf_path.read_text(encoding="utf-8"))
 
     def test_init_cli_json(self):
         with tempfile.TemporaryDirectory() as td:

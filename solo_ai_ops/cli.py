@@ -27,6 +27,7 @@ from solo_ai_ops.fixer import (
 from solo_ai_ops.html_report import render_doctor_html
 from solo_ai_ops.init_wizard import run_init
 from solo_ai_ops.markdown_report import render_doctor_markdown
+from solo_ai_ops.sarif_report import render_doctor_sarif_json
 from tools import change_gate, cron_collision_audit, log_noise_summary, prompt_audit_cli
 
 EXIT_OK = 0
@@ -60,6 +61,7 @@ def _build_doctor_parser() -> argparse.ArgumentParser:
     p.add_argument("--top", type=int, default=10, help="Top items to include in reports.")
     p.add_argument("--html", help="Write a single-file offline Japanese-aesthetic HTML report to this path.")
     p.add_argument("--badge", help="Write a self-contained offline SVG health badge to this path.")
+    p.add_argument("--sarif", help="Write a SARIF 2.1.0 report JSON file for GitHub Code Scanning.")
     p.add_argument("--title", default="Solo AI Ops Doctor — Poka-Yoke Health Report", help="Custom HTML/Markdown report title.")
     p.add_argument("--cost-per-1k-tokens", type=float, default=None, help="Optional USD per 1K tokens for transparent monthly idle-burn formula estimate.")
     p.add_argument("--tokens-per-run", type=int, default=2000, help="Assumed tokens per ungated AI cron run (default: 2000).")
@@ -198,6 +200,11 @@ def _run_doctor_cmd(argv: list[str]) -> int:
         bpath.parent.mkdir(parents=True, exist_ok=True)
         bpath.write_text(render_health_badge_svg(report["health_score"], report["grade"]), encoding="utf-8")
 
+    if args.sarif:
+        spath = Path(args.sarif)
+        spath.parent.mkdir(parents=True, exist_ok=True)
+        spath.write_text(render_doctor_sarif_json(report), encoding="utf-8")
+
     fmt = _resolve_format(args)
     if fmt == "json":
         print(json.dumps(report, ensure_ascii=False, indent=2))
@@ -209,6 +216,8 @@ def _run_doctor_cmd(argv: list[str]) -> int:
             print(f"\nHTML report written to: {args.html}")
         if args.badge:
             print(f"SVG badge written to: {args.badge}")
+        if args.sarif:
+            print(f"SARIF 2.1.0 report written to: {args.sarif}")
 
     if args.fail_under is not None and report["health_score"] < args.fail_under:
         return EXIT_SCORE_BELOW_THRESHOLD
