@@ -414,7 +414,7 @@ def run_doctor(
 
     return {
         "tool": "solo-ai-ops-doctor",
-        "version": "1.6.0",
+        "version": "1.7.0",
         "cost_estimate": cost_estimate,
         "generated_at": _dt.datetime.now(_dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "checked_sections": checked_sections,
@@ -442,6 +442,13 @@ def render_doctor_text(report: dict) -> str:
         "",
     ]
 
+    if report.get("repo_scan"):
+        rs = report["repo_scan"]
+        lines.append(
+            f"[REPO]   scanned={rs['files_scanned']} files (skipped {rs['dirs_skipped']} dirs) "
+            f"| workflows={rs['workflows_found']} (crons={rs['workflow_crons_found']}, high_freq={len(rs['high_freq_workflow_crons'])}) "
+            f"| crontabs={rs['crontab_files_found']} | prompts={rs['prompt_files_found']}"
+        )
     sec = report["sections"]
     if "cron" in sec:
         c = sec["cron"]

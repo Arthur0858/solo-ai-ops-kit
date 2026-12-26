@@ -2,6 +2,12 @@
 
 All notable changes to `solo-ai-ops-kit` are documented in this file.
 
+## [1.7.0] - 2026-12-26
+### Added
+- **One-command repository scanner (`solo-ai-ops doctor --repo <dir>`)**: recursively discovers `.github/workflows/*.yml` high-frequency `cron` triggers, `crontab*`/`*.cron` files, and `prompts/**/*.md` / `*prompt*.md|txt` files while skipping `.git`, `node_modules`, `.venv`, `__pycache__`, `dist`, and `build`. Outputs unified health score, scan counts, and Top 3 high-ROI stop-bleeding recommendations across `--json`, `--markdown`, `--html`, and `--sarif`.
+- **Cross-platform package install smoke CI**: added `pip install --no-deps --no-build-isolation .` + `solo-ai-ops --version` + `solo-ai-ops doctor --repo .` verification across Linux, macOS, and Windows.
+- **Unit tests**: added `tests/test_repo_scan_v170.py`.
+
 ## [1.6.0] - 2026-12-26
 ### Added
 - **SARIF 2.1.0 output (`solo-ai-ops doctor --sarif <path>`)**: exports schema-compliant SARIF 2.1.0 JSON (`rules` + `results` + normalized POSIX artifact URIs) ready for `github/codeql-action/upload-sarif` and GitHub Code Scanning.

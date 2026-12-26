@@ -27,6 +27,7 @@ from solo_ai_ops.fixer import (
 from solo_ai_ops.html_report import render_doctor_html
 from solo_ai_ops.init_wizard import run_init
 from solo_ai_ops.markdown_report import render_doctor_markdown
+from solo_ai_ops.repo_scan import run_repo_doctor
 from solo_ai_ops.sarif_report import render_doctor_sarif_json
 from tools import change_gate, cron_collision_audit, log_noise_summary, prompt_audit_cli
 
@@ -47,6 +48,7 @@ def _build_doctor_parser() -> argparse.ArgumentParser:
         prog="solo-ai-ops doctor",
         description="Run an offline Poka-Yoke health audit across crontab, prompts, and logs.",
     )
+    p.add_argument("--repo", help="Recursively scan an entire repository (workflows, crontabs, prompts) and output Top 3 ROI fixes.")
     p.add_argument("--auto", action="store_true", help="Auto-discover crontab/prompts/logs in --root (default: current dir).")
     p.add_argument("--root", default=".", help="Workspace root for --auto discovery (default: current directory).")
     p.add_argument("--system-crontab", action="store_true", help="Read current user's crontab via 'crontab -l'.")
@@ -150,6 +152,50 @@ def _run_doctor_cmd(argv: list[str]) -> int:
             print(render_compare_markdown(diff, title=title))
         else:
             print(render_compare_text(diff))
+        return EXIT_OK
+
+    if args.repo:
+        try:
+            report = run_repo_doctor(
+                args.repo,
+                days=args.days,
+                start_date=args.start_date,
+                peak_threshold=args.peak_threshold,
+                min_repeat=args.min_repeat,
+                long_line=args.long_line,
+                top=args.top,
+                cost_per_1k_tokens=args.cost_per_1k_tokens,
+                tokens_per_run=args.tokens_per_run,
+                idle_ratio=args.idle_ratio,
+            )
+        except (ValueError, FileNotFoundError) as exc:
+            print(f"error: {exc}", file=sys.stderr)
+            return EXIT_ERROR
+        if args.html:
+            out_path = Path(args.html)
+            out_path.parent.mkdir(parents=True, exist_ok=True)
+            out_path.write_text(render_doctor_html(report, title=args.title), encoding="utf-8")
+        if args.badge:
+            bpath = Path(args.badge)
+            bpath.parent.mkdir(parents=True, exist_ok=True)
+            bpath.write_text(render_health_badge_svg(report["health_score"], report["grade"]), encoding="utf-8")
+        if args.sarif:
+            spath = Path(args.sarif)
+            spath.parent.mkdir(parents=True, exist_ok=True)
+            spath.write_text(render_doctor_sarif_json(report), encoding="utf-8")
+        fmt = _resolve_format(args)
+        if fmt == "json":
+            print(json.dumps(report, ensure_ascii=False, indent=2))
+        elif fmt == "github-summary":
+            print(render_doctor_markdown(report, title=args.title))
+        else:
+            print(render_doctor_text(report))
+            if report.get("top_recommendations"):
+                print("\nTop 3 high-ROI stop-bleeding recommendations:")
+                for i, rec in enumerate(report["top_recommendations"], 1):
+                    print(f"  {i}. [{rec['severity'].upper()}] {rec['title']}")
+        if args.fail_under is not None and report["health_score"] < args.fail_under:
+            return EXIT_SCORE_BELOW_THRESHOLD
         return EXIT_OK
 
     crontab_path = args.crontab

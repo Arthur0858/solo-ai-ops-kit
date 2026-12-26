@@ -23,7 +23,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 
 class TestSarifV160(unittest.TestCase):
     def test_version_is_1_6_0(self):
-        self.assertEqual(__version__, "1.6.0")
+        self.assertGreaterEqual(tuple(int(x) for x in __version__.split(".")), (1, 6, 0))
 
     def test_sarif_schema_structure_and_rule_alignment(self):
         report = run_demo()
