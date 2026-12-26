@@ -18,9 +18,9 @@
 
 ## Why this exists
 
-Most LLM ops tools run **during** or **after** you spend API quota: self-hosted gateways, cloud cron monitors, or model-based prompt compressors that require Docker, databases, or external API calls.
+Most LLM ops tools act **during** or **after** you spend quota—and demand Docker, databases, or external APIs.
 
-If you are a solo builder running scheduled AI scripts on a laptop or a small VPS, most wasted quota comes from four mundane leaks **before** an API call even happens:
+For solo builders on a laptop or small VPS, most wasted quota leaks **before** any API call:
 
 1. **Idle cron runs** that fire every hour even when the input files or feed did not change.
 2. **Colliding schedules** where multiple jobs start at `:00` and trip provider rate limits (`429`).

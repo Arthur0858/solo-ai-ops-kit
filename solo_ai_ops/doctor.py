@@ -7,6 +7,47 @@ Zero external dependencies. Offline only. Never modifies your inputs.
 from __future__ import annotations
 
 import datetime as _dt
+import subprocess as _subprocess
+
+def discover_workspace_inputs(root: str | Path = ".") -> dict:
+    """Auto-discover crontab, prompts, and logs under a workspace directory."""
+    base_dir = Path(root)
+    crontab_path: str | None = None
+    for cand in ("crontab.txt", "crontab", "cron/crontab.txt", "ops/crontab.txt"):
+        p = base_dir / cand
+        if p.is_file():
+            crontab_path = str(p)
+            break
+
+    prompts_paths: list[str] = []
+    for cand in ("prompts", "prompt", "templates"):
+        p = base_dir / cand
+        if p.is_dir() and any(c.is_file() and c.suffix.lower() in PROMPT_EXTENSIONS for c in p.rglob("*")):
+            prompts_paths.append(str(p))
+
+    logs_paths: list[str] = []
+    for cand in ("logs", "log"):
+        p = base_dir / cand
+        if p.is_dir() and any(c.is_file() and c.suffix.lower() in LOG_EXTENSIONS for c in p.rglob("*")):
+            logs_paths.append(str(p))
+
+    return {
+        "crontab_path": crontab_path,
+        "prompts_paths": prompts_paths,
+        "logs_paths": logs_paths,
+    }
+
+
+def read_system_crontab() -> str:
+    """Read current user's system crontab via 'crontab -l' (offline, read-only)."""
+    proc = _subprocess.run(["crontab", "-l"], capture_output=True, text=True, check=False)
+    if proc.returncode != 0:
+        err = (proc.stderr or "").strip()
+        if "no crontab" in err.lower():
+            return ""
+        raise RuntimeError(f"Failed to read system crontab: {err or 'exit ' + str(proc.returncode)}")
+    return proc.stdout
+
 import re
 from pathlib import Path
 from typing import Iterable
@@ -57,6 +98,7 @@ def _grade(score: int) -> tuple[str, str]:
 def run_doctor(
     *,
     crontab_path: str | Path | None = None,
+    crontab_text: str | None = None,
     prompts_paths: list[str | Path] | None = None,
     logs_paths: list[str | Path] | None = None,
     days: int = 7,
@@ -65,10 +107,13 @@ def run_doctor(
     min_repeat: int = 2,
     long_line: int = 400,
     top: int = 10,
+    cost_per_1k_tokens: float | None = None,
+    tokens_per_run: int = 2000,
+    idle_ratio: float = 0.5,
 ) -> dict:
     """Run an integrated offline Poka-Yoke audit across crontab, prompts, and logs."""
-    if not crontab_path and not prompts_paths and not logs_paths:
-        raise ValueError("Provide at least one input: --crontab, --prompts, or --logs.")
+    if not crontab_path and crontab_text is None and not prompts_paths and not logs_paths:
+        raise ValueError("Provide at least one input: --crontab, --system-crontab, --prompts, --logs, or --auto.")
 
     if start_date:
         start_dt = _dt.datetime.strptime(start_date, "%Y-%m-%d")
@@ -82,11 +127,15 @@ def run_doctor(
     checked_sections: list[str] = []
 
     # 1. Crontab audit
-    if crontab_path is not None:
-        cpath = Path(crontab_path)
-        if not cpath.is_file():
-            raise FileNotFoundError(f"Crontab file not found: {cpath}")
-        raw_cron = cpath.read_text(encoding="utf-8", errors="replace")
+    if crontab_path is not None or crontab_text is not None:
+        if crontab_text is not None:
+            cpath = Path("<system-crontab>")
+            raw_cron = crontab_text
+        else:
+            cpath = Path(crontab_path)  # type: ignore[arg-type]
+            if not cpath.is_file():
+                raise FileNotFoundError(f"Crontab file not found: {cpath}")
+            raw_cron = cpath.read_text(encoding="utf-8", errors="replace")
         jobs, warnings = cron_collision_audit.parse_crontab(raw_cron, strict=False)
         cron_report = cron_collision_audit.audit(
             jobs, start=start_dt, days=days, peak_threshold=peak_threshold, top=top
@@ -327,9 +376,29 @@ def run_doctor(
     severity_rank = {"high": 0, "medium": 1, "low": 2}
     actions.sort(key=lambda a: (severity_rank.get(a["severity"], 9), a["category"], a["title"]))
 
+    cost_estimate = None
+    if cost_per_1k_tokens is not None and cost_per_1k_tokens >= 0 and "cron" in sections:
+        ungated_cnt = len(sections["cron"]["ungated_ai_jobs"])
+        total_starts = sections["cron"]["audit"]["total_job_starts"]
+        total_jobs = max(1, sections["cron"]["job_count"])
+        est_ungated_runs_30d = round((total_starts / max(1, days)) * 30 * (ungated_cnt / total_jobs))
+        est_idle_runs_30d = round(est_ungated_runs_30d * max(0.0, min(1.0, idle_ratio)))
+        est_monthly_waste_usd = round((est_idle_runs_30d * max(0, tokens_per_run) / 1000.0) * cost_per_1k_tokens, 2)
+        cost_estimate = {
+            "mode": "user_parameterized_formula",
+            "disclaimer": "Formula estimate based on your supplied rate and assumed idle ratio; not a guaranteed savings figure.",
+            "cost_per_1k_tokens_usd": cost_per_1k_tokens,
+            "tokens_per_run": tokens_per_run,
+            "assumed_idle_ratio": idle_ratio,
+            "est_ungated_runs_30d": est_ungated_runs_30d,
+            "est_idle_runs_30d": est_idle_runs_30d,
+            "est_monthly_idle_burn_usd": est_monthly_waste_usd,
+        }
+
     return {
         "tool": "solo-ai-ops-doctor",
-        "version": "1.1.0",
+        "version": "1.2.0",
+        "cost_estimate": cost_estimate,
         "generated_at": _dt.datetime.now(_dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "checked_sections": checked_sections,
         "health_score": score,
@@ -378,6 +447,13 @@ def render_doctor_text(report: dict) -> str:
         lines.append(
             f"[LOGS]   files={lg['file_count']} | content_lines={s['content_lines']} "
             f"| repetition={s['repetition_ratio'] * 100:.1f}% | repeated_warnings={len(s['repeated_warnings'])}"
+        )
+
+    if report.get("cost_estimate"):
+        ce = report["cost_estimate"]
+        lines.append(
+            f"[ESTIMATED IDLE BURN] ~${ce['est_monthly_idle_burn_usd']:.2f}/mo "
+            f"(formula: {ce['est_idle_runs_30d']} est. idle runs/30d x {ce['tokens_per_run']} tok x ${ce['cost_per_1k_tokens_usd']}/1K)"
         )
 
     if report["deductions"]:

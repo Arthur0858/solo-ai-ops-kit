@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "solo-ai-ops-kit"
-version = "1.1.0"
+version = "1.2.0"
 description = "Zero-dependency Poka-Yoke pre-checks, cron guards, and offline HTML health reports for solo AI builders."
 readme = "README.md"
 license = { text = "MIT" }
