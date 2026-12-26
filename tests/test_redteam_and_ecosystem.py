@@ -25,7 +25,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 
 class TestRedTeamSecurityAndEdgeCases(unittest.TestCase):
     def test_version_is_1_4_0(self):
-        self.assertEqual(__version__, "1.6.0")
+        self.assertEqual(__version__, "1.7.0")
 
     def test_empty_and_whitespace_prompts_and_logs(self):
         with tempfile.TemporaryDirectory() as td:

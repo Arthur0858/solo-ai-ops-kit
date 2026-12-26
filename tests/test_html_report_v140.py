@@ -20,7 +20,7 @@ SAMPLE_WS = REPO_ROOT / "examples" / "sample-workspace"
 
 class TestHtmlReportV140(unittest.TestCase):
     def test_version_is_1_4_0(self) -> None:
-        self.assertEqual(__version__, "1.6.0")
+        self.assertEqual(__version__, "1.7.0")
 
     def test_html_report_contains_gauge_status_strip_and_cost_card(self) -> None:
         report = run_doctor(

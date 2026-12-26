@@ -23,7 +23,7 @@ from solo_ai_ops.fixer import fix_crontab_text, fix_prompt_text
 
 class TestCompareAndCrossOSV150(unittest.TestCase):
     def test_version_is_150(self) -> None:
-        self.assertEqual(__version__, "1.6.0")
+        self.assertEqual(__version__, "1.7.0")
 
     def test_compare_positive_improvement_with_cost(self) -> None:
         before = {
