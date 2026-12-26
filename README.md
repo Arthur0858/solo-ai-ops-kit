@@ -1,142 +1,152 @@
-# Solo AI Ops Kit
+<p align="center">
+  <img src="assets/banner.svg" alt="Solo AI Ops Kit — Zero-dependency Poka-Yoke pre-checks for solo AI builders" width="100%">
+</p>
 
-**Zero-dependency pre-checks and cron guards for solo AI builders.**
+<p align="center">
+  <strong>Zero-dependency Poka-Yoke (mistake-proofing) pre-checks, cron guards, and offline Japanese-style HTML health reports for solo AI builders.</strong>
+</p>
 
-[繁體中文說明](README.zh-TW.md)
+<p align="center">
+  <a href="README.zh-TW.md">繁體中文說明</a> ·
+  <a href="https://xiaobu-studio.pages.dev/tools/">Free Browser Tools (Xiaobu Studio)</a> ·
+  <a href="https://xiaobu-studio.pages.dev/free-checklist/">Free Solo AI Checklist</a> ·
+  <a href="recipes/README.md">Copy-Paste Recipes</a> ·
+  <a href="AWESOME_SOLO_AI_OPS.md">Curated Resource List</a>
+</p>
 
-If you run AI agents or scheduled scripts on your own, a lot of quota and time
-goes to runs that had nothing new to look at, jobs that all start in the same
-minute, prompts that repeat themselves, and logs that repeat the same warning
-thousands of times. Solo AI Ops Kit is four small command-line tools that check
-for these problems before you spend anything on them.
+---
 
-- **Zero dependencies.** Python 3.10+ standard library only. No `pip install`.
-- **Offline.** Nothing is sent over the network by the tools themselves.
-- **Read-only by default.** The only file written is the small state file used by `change_gate.py`.
-- **Script friendly.** Clear exit codes, `--json` output on every tool.
+## Why this exists
 
-## The four tools
+Most LLM ops tools run **during** or **after** you spend API quota: self-hosted gateways, cloud cron monitors, or model-based prompt compressors that require Docker, databases, or external API calls.
 
-| Tool | What it checks | Typical use |
-| --- | --- | --- |
-| [`tools/change_gate.py`](tools/change_gate.py) | Hashes files, a directory, stdin, or a command's output and compares it with the previous run. Exits `10` when nothing changed. | Skip a scheduled AI run when its inputs are unchanged. |
-| [`tools/cron_collision_audit.py`](tools/cron_collision_audit.py) | Parses a standard 5-field crontab and finds minutes where two or more jobs start, plus clock hours that are busier than usual. | Spread out cron jobs that compete for CPU, rate limits, or API quota. |
-| [`tools/prompt_audit_cli.py`](tools/prompt_audit_cli.py) | Reports duplicated paragraphs and lines, blank-line runs, trailing whitespace, repeated punctuation, separator lines, and an estimated token range. | Trim prompts before sending them. |
-| [`tools/log_noise_summary.py`](tools/log_noise_summary.py) | Groups log lines that differ only by timestamps, numbers, or ids, and lists repeated warnings and errors. | Decide which log messages to reduce or rate-limit. |
+If you are a solo builder running scheduled AI scripts on a laptop or a small VPS, most wasted quota comes from four mundane leaks **before** an API call even happens:
 
-## 30-second quick start
+1. **Idle cron runs** that fire every hour even when the input files or feed did not change.
+2. **Colliding schedules** where multiple jobs start at `:00` and trip provider rate limits (`429`).
+3. **Noisy prompts** with duplicated rules, repeated paragraphs, and decorative dividers.
+4. **Chatty logs** where heartbeats and retry storms bury real failures.
+
+**Solo AI Ops Kit** catches all four **offline, in seconds, using only the Python 3.10+ standard library**.
+
+- **Zero dependencies:** No `pip install` required; optional `pyproject.toml` supports `pipx` / `uvx` / `pip install -e .`.
+- **100% offline & private:** Your crontab, prompts, and logs never leave your machine.
+- **Poka-Yoke Health Score + Offline HTML Report:** One command produces a transparent 0–100 score and a single-file Washi-paper (`#f8f6f1`) & forest-green (`#3d6b5e`) interactive HTML report with zero external CDNs or tracking.
+- **Backward compatible:** Use the unified `solo-ai-ops` CLI, `python3 -m solo_ai_ops`, or any of the four standalone `tools/*.py` scripts directly.
+
+---
+
+## 5-Second Demo (No Setup Needed)
+
+Clone and run the bundled sample workspace right away:
 
 ```bash
 git clone https://github.com/Arthur0858/solo-ai-ops-kit.git
 cd solo-ai-ops-kit
-
-# 1. Skip work when inputs did not change
-python3 tools/change_gate.py --key inbox data/inbox.csv
-echo "exit code: $?"     # 0 = changed or first run, 10 = unchanged
-
-# 2. Find cron jobs that start together
-crontab -l | python3 tools/cron_collision_audit.py -
-
-# 3. Check a prompt for repetition and estimate its size
-python3 tools/prompt_audit_cli.py prompt.txt
-
-# 4. See which log lines repeat the most
-python3 tools/log_noise_summary.py app.log --top 10
+python3 -m solo_ai_ops demo --html demo-report.html
 ```
 
-## How it fits together
+Actual terminal output:
 
-```mermaid
-flowchart LR
-    A[Cron / scheduler fires] --> B{change_gate.py<br/>inputs changed?}
-    B -- "exit 10: unchanged" --> S[Skip run<br/>no quota spent]
-    B -- "exit 0: changed" --> C[prompt_audit_cli.py<br/>trim repeated text]
-    C --> D[AI agent or script runs]
-    D --> E[Logs]
-    E --> F[log_noise_summary.py<br/>find repeated warnings]
-    G[crontab] --> H[cron_collision_audit.py<br/>same-minute collisions<br/>and peak hours]
-    H --> A
-    F -. reduce noise .-> G
+```text
+=== Solo AI Ops Doctor (Poka-Yoke Health Audit) ===
+Score : 30/100  Grade D  [#######-----------------]
+Status: High bleed risk — apply stop-bleeding guards before scaling
+Scope : cron, prompts, logs
+
+[CRON]   jobs=5 | starts=861 (7d) | collision_mins=175 (max 4/min) | ungated_ai=4
+[PROMPT] files=2 | est_tokens=101-171 | high_noise=1 | dup_paragraphs=1
+[LOGS]   files=1 | content_lines=13 | repetition=92.3% | repeated_warnings=1
+
+Score deductions:
+  -22 pts [cron  ] 175 collision minute(s) detected (up to 4 jobs in the same minute).
+  -14 pts [cron  ] 4 likely AI/automation cron job(s) run without a change_gate or flock guard.
+  - 8 pts [prompt] 1 prompt file(s) flagged as high noise.
+  - 5 pts [prompt] 1 repeated prompt paragraph(s) across scanned files.
+  -15 pts [log   ] Log repetition ratio is 92.3% (>= 70%), indicating noisy loops or chatty heartbeats.
+  - 6 pts [log   ] 1 repeated warning/error template(s); top pattern fired 5x.
+
+Stop-bleeding actions (priority order):
+  1. [HIGH  ][cron] Stagger 175 colliding cron minute(s) (peak 4 concurrent jobs)
+     -> Move jobs off :00/:30 to prime-offset minutes (e.g. :07, :19, :37) to avoid API rate-limit spikes and CPU contention.
+     $ solo-ai-ops cron examples/sample-workspace/crontab.txt --days 7
+  2. [HIGH  ][cron] Wrap 4 ungated AI job(s) with change_gate
+     -> Example ungated job: `/usr/local/bin/python3 /srv/bots/daily_ai_digest.py`. Skipping unchanged inputs stops idle token burn.
+     $ solo-ai-ops gate --state ~/.cache/job.state.json ./inputs/ && ./your-ai-job.sh
+  3. [HIGH  ][log] Rate-limit repetitive log spam (92.3% repeated lines)
+     -> Collapse heartbeat messages or deduplicate identical retry lines so real incidents stay visible.
+     $ solo-ai-ops logs examples/sample-workspace/logs/agent-worker.log --top 10
+  4. [HIGH  ][log] Stop repeated warning/error burst (5x occurrences)
+     -> Top template: <ts> WARN provider=openai status=<n> retry_after_sec=<n> req_id=<n>
+     $ solo-ai-ops logs examples/sample-workspace/logs/agent-worker.log --top 5
+  5. [HIGH  ][prompt] Trim high-noise prompt(s), starting with daily-digest.md (8 noise pts)
+     -> Remove repeated paragraphs; one copy carries the same instruction. Collapse runs of blank lines to a single blank line.
+     $ solo-ai-ops prompt examples/sample-workspace/prompts/daily-digest.md
+
+Demo HTML report written to: demo-report.html
 ```
 
-## Tool details
+Open `demo-report.html` in any browser (even offline) to filter findings by category, inspect the 24-hour cron load chart, and copy fix commands with one click.
 
-### `change_gate.py`
+---
 
-```bash
-python3 tools/change_gate.py --key reports reports/        # directory tree
-python3 tools/change_gate.py --key feed --stdin < feed.txt    # stdin
-python3 tools/change_gate.py --key site -- curl -s https://example.com/feed.xml
-python3 tools/change_gate.py --key reports --peek reports/ # compare, do not record
-python3 tools/change_gate.py --key reports --reset           # forget stored hash
-```
+## Install & Run Options
 
-Exit codes: `0` changed or first run, `10` unchanged (change with `--skip-code`), `2` error.
+| Way to run | Command |
+| --- | --- |
+| Zero install (from repo) | `python3 -m solo_ai_ops doctor --crontab ./crontab.txt --prompts ./prompts/ --logs ./logs/ --html report.html` |
+| Editable install (`solo-ai-ops` CLI) | `pip install -e .` then `solo-ai-ops --help` |
+| Standalone single-file scripts | `python3 tools/change_gate.py`, `tools/cron_collision_audit.py`, `tools/prompt_audit_cli.py`, `tools/log_noise_summary.py` |
 
-Use it in cron:
+---
 
-```cron
-*/30 * * * * cd /path/to/project && (python3 tools/change_gate.py --key inbox --quiet data/inbox.csv; [ $? -eq 0 ] && ./run_agent.sh)
-```
+## Commands & Tools
 
-Notes:
+| Subcommand | Standalone Script | What it does |
+| --- | --- | --- |
+| `solo-ai-ops doctor` | `solo_ai_ops/doctor.py` | Integrated Poka-Yoke audit across crontab, prompts, and logs; outputs 0–100 score, `--json`, `--html`, and `--fail-under` CI gate (exit `11`). |
+| `solo-ai-ops demo` | `solo_ai_ops/demo.py` | Runs `doctor` on the bundled sample workspace in 5 seconds. |
+| `solo-ai-ops gate` | [`tools/change_gate.py`](tools/change_gate.py) | Hashes files, a directory, stdin, or a command's stdout and compares with the previous run. Exits `10` when unchanged. |
+| `solo-ai-ops cron` | [`tools/cron_collision_audit.py`](tools/cron_collision_audit.py) | Parses a standard 5-field crontab and finds colliding minutes and busy clock hours. |
+| `solo-ai-ops prompt` | [`tools/prompt_audit_cli.py`](tools/prompt_audit_cli.py) | Detects duplicate paragraphs/lines, blank runs, trailing whitespace, separators, and estimates token range. |
+| `solo-ai-ops logs` | [`tools/log_noise_summary.py`](tools/log_noise_summary.py) | Normalizes timestamps/IDs/numbers to group repetitive log lines and repeated warning/error bursts. |
 
-- Each `--key` keeps its own hash in the state file (default `.change-gate.json`).
-- For commands, the exit status of the command is part of the hash, so a command that starts failing counts as a change. Add `--include-stderr` to hash stderr too.
-- Directory scans skip `.git`, `__pycache__`, `.venv`, and `node_modules`.
+---
 
-### `cron_collision_audit.py`
+## Honest Architectural Trade-offs
 
-```bash
-python3 tools/cron_collision_audit.py /etc/crontab --days 31
-crontab -l | python3 tools/cron_collision_audit.py - --json
-crontab -l | python3 tools/cron_collision_audit.py - --fail-on-collision   # exit 1 if collisions exist
-```
+We are not trying to replace production LLM gateways or distributed schedulers. Choose the right tool for your stage:
 
-Supported syntax: `*`, lists, ranges, steps (`*/5`, `1-10/2`), month and weekday names (`JAN`, `MON-FRI`), and the `@daily`, `@hourly`, `@weekly`, `@monthly`, `@yearly` shortcuts. Environment lines, comments, and `@reboot` are skipped. Day-of-month / day-of-week follow Vixie cron: when both are restricted, either match is enough.
+| Category | Typical Heavyweight Approach | Solo AI Ops Kit (This Repo) |
+| --- | --- | --- |
+| **When it acts** | Runtime proxy / post-run alerting | **Pre-flight & Poka-Yoke** (before quota is spent) |
+| **Infrastructure** | Docker, Redis/PostgreSQL, Web server, or SaaS | **None** — Python 3.10+ stdlib only |
+| **Data privacy** | Prompts/logs routed through proxy or cloud | **100% local & offline** (zero network calls) |
+| **Prompt hygiene** | LLM-based evals or PyTorch compression models | **Deterministic static heuristics** (runs in milliseconds) |
+| **Best for** | Multi-team production gateways & enterprise billing | **Solo builders, indie hackers, local cron/agent rigs** |
 
-The tool looks at start times only. It does not know how long each job runs.
+---
 
-### `prompt_audit_cli.py`
+## Copy-Paste Recipes
 
-```bash
-python3 tools/prompt_audit_cli.py prompt.txt --json
-cat prompt.txt | python3 tools/prompt_audit_cli.py - --fail-on high   # exit 1 if noise level is high
-```
+See [`recipes/README.md`](recipes/README.md) for ready-to-use templates:
+- [01 — Wrap crontab AI jobs with `change_gate`](recipes/01-crontab-change-gate.md)
+- [02 — Pre-run prompt audit gate](recipes/02-pre-run-prompt-audit.md)
+- [03 — Weekly log diet](recipes/03-weekly-log-diet.md)
+- [04 — Pre-deploy `doctor` gate in CI](recipes/04-pre-deploy-doctor-ci.md)
 
-The token range is a rough heuristic (CJK characters and other characters are weighted differently). It is not a tokenizer, and real counts differ by model.
+---
 
-### `log_noise_summary.py`
+## Related Free Tools & Resources
 
-```bash
-python3 tools/log_noise_summary.py app.log worker.log --top 20
-journalctl -u my-service --since today | python3 tools/log_noise_summary.py - --json
-```
+- **Free browser-based tools (no install):** [Xiaobu Studio Free Tools](https://xiaobu-studio.pages.dev/tools/) — quick online calculators and prompt hygiene utilities.
+- **Free checklist:** [Solo AI Automation Pre-Flight Checklist](https://xiaobu-studio.pages.dev/free-checklist/).
+- **Curated directory:** [`AWESOME_SOLO_AI_OPS.md`](AWESOME_SOLO_AI_OPS.md) — verified open-source and free-tier tools for solo AI operations.
 
-Lines are grouped after masking ISO and syslog timestamps, dates, times, UUIDs, hex ids, quoted strings, and numbers.
-
-## Tests
+## Testing & Contributing
 
 ```bash
 python3 -m unittest discover -s tests -v
 ```
 
-CI runs the same command on Python 3.10, 3.11, and 3.12.
-
-## Related lists
-
-- [Awesome Solo AI Ops](AWESOME_SOLO_AI_OPS.md): a short list of established open-source projects for low-cost automation and self-hosted AI.
-
-## Contributing
-
-Bug reports and small pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md). Please keep the tools standard-library only.
-
-## License
-
-[MIT](LICENSE) © 2026 Arthur Chan / Xiaobu Studio
-
----
-
-Built by [Xiaobu Studio](https://xiaobu-studio.pages.dev/), a small studio run from Taiwan.
-If you prefer clicking to typing, the same ideas are available as free browser tools:
-[free tools](https://xiaobu-studio.pages.dev/tools/) · [free checklist](https://xiaobu-studio.pages.dev/free-checklist/)
+Contributions are welcome — see [`CONTRIBUTING.md`](CONTRIBUTING.md). Licensed under the [MIT License](LICENSE).

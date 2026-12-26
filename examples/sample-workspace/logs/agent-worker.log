@@ -1,0 +1,13 @@
+2026-12-26T09:00:01Z INFO job=daily_ai_digest status=started run_id=401
+2026-12-26T09:00:02Z WARN provider=openai status=429 retry_after_sec=12 req_id=9811
+2026-12-26T09:00:03Z WARN provider=openai status=429 retry_after_sec=15 req_id=9812
+2026-12-26T09:00:04Z WARN provider=openai status=429 retry_after_sec=18 req_id=9813
+2026-12-26T09:00:05Z WARN provider=openai status=429 retry_after_sec=20 req_id=9814
+2026-12-26T09:00:06Z WARN provider=openai status=429 retry_after_sec=22 req_id=9815
+2026-12-26T09:01:00Z INFO heartbeat worker=solo-1 queue=0 idle=true
+2026-12-26T09:02:00Z INFO heartbeat worker=solo-1 queue=0 idle=true
+2026-12-26T09:03:00Z INFO heartbeat worker=solo-1 queue=0 idle=true
+2026-12-26T09:04:00Z INFO heartbeat worker=solo-1 queue=0 idle=true
+2026-12-26T09:05:00Z INFO heartbeat worker=solo-1 queue=0 idle=true
+2026-12-26T09:06:00Z INFO heartbeat worker=solo-1 queue=0 idle=true
+2026-12-26T09:07:00Z INFO heartbeat worker=solo-1 queue=0 idle=true

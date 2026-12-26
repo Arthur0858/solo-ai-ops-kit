@@ -1,0 +1,6 @@
+# Sample solo AI builder crontab (demonstrates collisions + ungated AI jobs)
+0 9 * * * /usr/local/bin/python3 /srv/bots/daily_ai_digest.py
+0 9 * * * /usr/local/bin/python3 /srv/bots/social_auto_post.py
+0 9 * * * /usr/local/bin/python3 /srv/bots/competitor_llm_scan.py
+*/15 * * * * /usr/local/bin/python3 /srv/bots/inbox_ai_triage.py
+30 * * * * solo-ai-ops gate --state /tmp/rss.json /srv/data/rss.xml && /srv/bots/rss_summary.py

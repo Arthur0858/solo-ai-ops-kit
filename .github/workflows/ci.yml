@@ -22,7 +22,18 @@ jobs:
           python-version: ${{ matrix.python-version }}
       - name: Run unit tests
         run: python -m unittest discover -s tests -v
-      - name: Smoke test the command-line tools
+      - name: Smoke test unified CLI and offline HTML report
+        run: |
+          python -m solo_ai_ops --version
+          python -m solo_ai_ops --help > /dev/null
+          python -m solo_ai_ops demo --html "$RUNNER_TEMP/demo-report.html" > /dev/null
+          test -s "$RUNNER_TEMP/demo-report.html"
+          python -m solo_ai_ops doctor \
+            --crontab examples/sample-workspace/crontab.txt \
+            --prompts examples/sample-workspace/prompts \
+            --logs examples/sample-workspace/logs \
+            --json > /dev/null
+      - name: Smoke test standalone command-line tools (v1.0 backward compatibility)
         run: |
           python tools/change_gate.py --state "$RUNNER_TEMP/gate.json" README.md
           set +e

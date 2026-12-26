@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 220" width="960" height="220" role="img" aria-label="Solo AI Ops Kit — Zero-dependency Poka-Yoke pre-checks for solo AI builders">
+  <defs>
+    <pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse">
+      <path d="M 24 0 L 0 0 0 24" fill="none" stroke="#e9e3d7" stroke-width="0.8"/>
+    </pattern>
+  </defs>
+  <rect x="4" y="4" width="952" height="212" rx="18" fill="#f8f6f1" stroke="#dcd5c6" stroke-width="1.5"/>
+  <rect x="4" y="4" width="952" height="212" rx="18" fill="url(#grid)" opacity="0.55"/>
+
+  <!-- Left geometric Poka-Yoke emblem -->
+  <g transform="translate(56, 48)">
+    <rect x="0" y="0" width="124" height="124" rx="22" fill="#3d6b5e"/>
+    <circle cx="62" cy="62" r="38" fill="none" stroke="#f8f6f1" stroke-width="5" stroke-dasharray="180 60" stroke-linecap="round"/>
+    <path d="M46 63 L57 74 L80 50" fill="none" stroke="#f8f6f1" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="86" y="88" width="26" height="22" rx="4" fill="#b84a39"/>
+    <text x="99" y="103" text-anchor="middle" fill="#f8f6f1" font-family="ui-sans-serif, -apple-system, sans-serif" font-size="11" font-weight="700">防呆</text>
+  </g>
+
+  <!-- Title and subtitle -->
+  <g transform="translate(212, 72)">
+    <text x="0" y="0" fill="#3d6b5e" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" font-weight="700" letter-spacing="1.6">XIAOBU STUDIO · POKA-YOKE OPS KIT v1.1</text>
+    <text x="0" y="44" fill="#252a27" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="40" font-weight="800" letter-spacing="-0.5">Solo AI Ops Kit</text>
+    <text x="0" y="76" fill="#525c56" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="17">Zero-dependency pre-checks, cron guards &amp; offline HTML health reports for solo AI builders.</text>
+  </g>
+
+  <!-- Pill badges -->
+  <g transform="translate(212, 166)" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" font-weight="600">
+    <rect x="0" y="0" width="138" height="26" rx="13" fill="#e6efe9" stroke="#bfd4c8"/>
+    <text x="69" y="17" text-anchor="middle" fill="#2d5247">Python Stdlib Only</text>
+
+    <rect x="148" y="0" width="112" height="26" rx="13" fill="#e6efe9" stroke="#bfd4c8"/>
+    <text x="204" y="17" text-anchor="middle" fill="#2d5247">100% Offline</text>
+
+    <rect x="270" y="0" width="144" height="26" rx="13" fill="#e6efe9" stroke="#bfd4c8"/>
+    <text x="342" y="17" text-anchor="middle" fill="#2d5247">Offline HTML Report</text>
+
+    <rect x="424" y="0" width="110" height="26" rx="13" fill="#f1ede4" stroke="#dcd5c6"/>
+    <text x="479" y="17" text-anchor="middle" fill="#525c56">MIT License</text>
+  </g>
+</svg>
