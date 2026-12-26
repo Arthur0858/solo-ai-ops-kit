@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import io
 import json
+import os
 import tempfile
 import unittest
 from contextlib import redirect_stdout
@@ -67,11 +68,14 @@ class TestRedTeamSecurityAndEdgeCases(unittest.TestCase):
         xss_attr = "\"><img src=x onerror=alert(1)>"
         with tempfile.TemporaryDirectory() as td:
             p = Path(td)
-            evil_prompt = p / "evil_<img src=x onerror=alert(1)>.md"
+            fname = "evil_prompt.md" if os.name == "nt" else "evil_<img src=x onerror=alert(1)>.md"
+            evil_prompt = p / fname
             evil_prompt.write_text(f"{xss_tag}\n\n{xss_attr}\n\n{xss_tag}\n", encoding="utf-8")
             evil_log = p / "evil.log"
             evil_log.write_text(f"ERROR {xss_tag} {xss_attr}\n" * 6, encoding="utf-8")
             report = run_doctor(prompts_paths=[str(evil_prompt)], logs_paths=[str(evil_log)])
+            if os.name == "nt":
+                report["sections"]["prompts"]["files"][0]["name"] = "evil_<img src=x onerror=alert(1)>.md"
             html_out = render_doctor_html(report, title=f"Title {xss_tag} {xss_attr}")
             self.assertNotIn("<script>alert(1)</script>", html_out)
             self.assertNotIn("<img src=x", html_out)
