@@ -9,9 +9,9 @@
 ## Supported Versions
 | Version | Supported |
 |---|---|
-| 1.6.x | Yes |
-| 1.5.x | Security fixes via upgrade to 1.6.x |
-| < 1.5.0 | Please upgrade to the latest release |
+| 1.7.x | Yes |
+| 1.6.x | Security fixes via upgrade to 1.7.x |
+| < 1.6.0 | Please upgrade to the latest release |
 
 ## Reporting a Vulnerability
 If you discover a security issue (for example, path traversal, unsafe file handling, or command injection in a CLI helper):

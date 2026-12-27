@@ -78,11 +78,11 @@ Demo HTML report written to: demo-report.html
 
 ---
 
-## GitHub Action & pre-commit (v1.3.0)
+## GitHub Action & pre-commit (v1.7.0)
 
 ```yaml
 # .github/workflows/solo-ai-ops.yml (or run: solo-ai-ops init --all --write)
-- uses: Arthur0858/solo-ai-ops-kit@v1.3.0
+- uses: Arthur0858/solo-ai-ops-kit@v1.7.0
   with: { root: ".", fail-under: "70", write-summary: "true" }
 ```
 
@@ -90,7 +90,7 @@ Demo HTML report written to: demo-report.html
 # .pre-commit-config.yaml
 repos:
   - repo: https://github.com/Arthur0858/solo-ai-ops-kit
-    rev: v1.3.0
+    rev: v1.7.0
     hooks: [{ id: solo-ai-ops-prompt-audit }, { id: solo-ai-ops-cron-audit }]
 ```
 
