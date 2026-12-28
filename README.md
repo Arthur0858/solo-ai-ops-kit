@@ -8,8 +8,10 @@
 
 <p align="center">
   <a href="README.zh-TW.md">繁體中文說明</a> ·
-  <a href="https://xiaobu-studio.pages.dev/tools/">Free Browser Tools (Xiaobu Studio)</a> ·
-  <a href="https://xiaobu-studio.pages.dev/free-checklist/">Free Solo AI Checklist</a> ·
+  <a href="https://xiaobu-studio.pages.dev/tools/?utm_source=github&utm_medium=solo_ai_ops_kit&utm_campaign=oss_readme">Free Browser Tools (Xiaobu Studio)</a> ·
+  <a href="https://xiaobu-studio.pages.dev/free-checklist/?utm_source=github&utm_medium=solo_ai_ops_kit&utm_campaign=oss_readme">Free Solo AI Checklist</a> ·
+  <a href="docs/QUICKSTART.md">Quick Start walkthrough (5 min, verified outputs)</a> ·
+  <a href="docs/ARCHITECTURE.md">Architecture diagram</a> ·
   <a href="recipes/README.md">Copy-Paste Recipes</a> ·
   <a href="AWESOME_SOLO_AI_OPS.md">Curated Resource List</a>
 </p>
@@ -25,6 +27,8 @@ Most LLM ops tools act **during** or **after** you burn quota—and require Dock
 ---
 
 ## 5-Second Demo & Run Options
+
+> New here? Follow the step-by-step [Quick Start](docs/QUICKSTART.md) (demo → audit → non-destructive fix → before/after compare), or see the [architecture diagram](docs/ARCHITECTURE.md).
 
 ```bash
 git clone https://github.com/Arthur0858/solo-ai-ops-kit.git
@@ -110,5 +114,5 @@ repos:
 ## Recipes, Resources & Testing
 
 - **Copy-paste recipes** ([`recipes/README.md`](recipes/README.md)): [01 `change_gate` crontab](recipes/01-crontab-change-gate.md) · [02 prompt audit gate](recipes/02-pre-run-prompt-audit.md) · [03 weekly log diet](recipes/03-weekly-log-diet.md) · [04 CI `doctor` gate](recipes/04-pre-deploy-doctor-ci.md)
-- **Free Xiaobu Studio tools:** [Browser Tools](https://xiaobu-studio.pages.dev/tools/) · [Solo AI Checklist](https://xiaobu-studio.pages.dev/free-checklist/) · [`AWESOME_SOLO_AI_OPS.md`](AWESOME_SOLO_AI_OPS.md)
+- **Free Xiaobu Studio tools:** [Browser Tools](https://xiaobu-studio.pages.dev/tools/?utm_source=github&utm_medium=solo_ai_ops_kit&utm_campaign=oss_readme) · [Solo AI Checklist](https://xiaobu-studio.pages.dev/free-checklist/?utm_source=github&utm_medium=solo_ai_ops_kit&utm_campaign=oss_readme) · [`AWESOME_SOLO_AI_OPS.md`](AWESOME_SOLO_AI_OPS.md)
 - **Test & contribute:** `python3 -m unittest discover -s tests -v` · [`CONTRIBUTING.md`](CONTRIBUTING.md) · [MIT License](LICENSE)

@@ -8,8 +8,10 @@
 
 <p align="center">
   <a href="README.md">English README</a> ·
-  <a href="https://xiaobu-studio.pages.dev/tools/">小步造物免費線上工具</a> ·
-  <a href="https://xiaobu-studio.pages.dev/free-checklist/">免費一人公司 AI 前檢清單</a> ·
+  <a href="https://xiaobu-studio.pages.dev/tools/?utm_source=github&utm_medium=solo_ai_ops_kit&utm_campaign=oss_readme">小步造物免費線上工具</a> ·
+  <a href="https://xiaobu-studio.pages.dev/free-checklist/?utm_source=github&utm_medium=solo_ai_ops_kit&utm_campaign=oss_readme">免費一人公司 AI 前檢清單</a> ·
+  <a href="docs/QUICKSTART.zh-TW.md">快速上手教學（5 分鐘，附實測輸出）</a> ·
+  <a href="docs/ARCHITECTURE.md">架構圖</a> ·
   <a href="recipes/README.md">即抄即用食譜</a> ·
   <a href="AWESOME_SOLO_AI_OPS.md">精選資源清單</a>
 </p>
@@ -25,6 +27,8 @@
 ---
 
 ## 5 秒體驗與執行方式
+
+> 第一次使用？照著[快速上手教學](docs/QUICKSTART.zh-TW.md)一步步做（體驗 → 檢查 → 不破壞原檔的修正 → 前後對比），或先看[架構圖](docs/ARCHITECTURE.md)。
 
 ```bash
 git clone https://github.com/Arthur0858/solo-ai-ops-kit.git
@@ -110,5 +114,5 @@ repos:
 ## 實戰食譜、延伸閱讀與測試
 
 - **即抄即用食譜**（[`recipes/README.md`](recipes/README.md)）：[01 `change_gate` 包裝排程](recipes/01-crontab-change-gate.md) · [02 提示詞前檢閘門](recipes/02-pre-run-prompt-audit.md) · [03 每週日誌瘦身](recipes/03-weekly-log-diet.md) · [04 CI `doctor` 閘門](recipes/04-pre-deploy-doctor-ci.md)
-- **小步造物免費工具：** [線上免費工具](https://xiaobu-studio.pages.dev/tools/) · [免費前檢清單](https://xiaobu-studio.pages.dev/free-checklist/) · [`AWESOME_SOLO_AI_OPS.md`](AWESOME_SOLO_AI_OPS.md)
+- **小步造物免費工具：** [線上免費工具](https://xiaobu-studio.pages.dev/tools/?utm_source=github&utm_medium=solo_ai_ops_kit&utm_campaign=oss_readme) · [免費前檢清單](https://xiaobu-studio.pages.dev/free-checklist/?utm_source=github&utm_medium=solo_ai_ops_kit&utm_campaign=oss_readme) · [`AWESOME_SOLO_AI_OPS.md`](AWESOME_SOLO_AI_OPS.md)
 - **測試與貢獻：** `python3 -m unittest discover -s tests -v` · [`CONTRIBUTING.md`](CONTRIBUTING.md) · [MIT 授權條款](LICENSE)
